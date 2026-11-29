@@ -10,6 +10,7 @@
 // Outside the grader MAKEFUN_OUTPUT_DIR stands in for /output.
 
 import {
+  chmodSync,
   copyFileSync,
   lstatSync,
   mkdirSync,
@@ -52,6 +53,38 @@ function copyTree(source: string, target: string): void {
   throw new Error(`unsupported entry (not a file or directory): ${source}`);
 }
 
+// Make a previous run's output removable: copies made with copyFileSync
+// keep the source's 0444 mode, and a read-only directory cannot have its
+// entries removed, so chmod everything writable first. Symlinks are left
+// alone and removed as links, never followed.
+function makeRemovable(path: string): void {
+  const stat = lstatSync(path);
+  if (stat.isSymbolicLink()) {
+    return;
+  }
+  if (stat.isDirectory()) {
+    for (const entry of readdirSync(path).sort()) {
+      makeRemovable(join(path, entry));
+    }
+    chmodSync(path, 0o700);
+    return;
+  }
+  chmodSync(path, 0o600);
+}
+
+// Clear only what is inside dir, never dir itself: in the grader /output
+// is a mount point owned by root, so removing it fails outright (EBUSY
+// because it is a mount point, EACCES because its parent / is not writable
+// by the grader user). Creating it when missing is fine.
+function clearOutputDir(dir: string): void {
+  mkdirSync(dir, { recursive: true });
+  for (const entry of readdirSync(dir).sort()) {
+    const path = join(dir, entry);
+    makeRemovable(path);
+    rmSync(path, { recursive: true, force: true });
+  }
+}
+
 function main(): void {
   const gameDir = join(REPO_ROOT, 'game');
   const shotsDir = join(REPO_ROOT, 'screenshots');
@@ -60,8 +93,7 @@ function main(): void {
       throw new Error(`missing required directory: ${dir}`);
     }
   }
-  rmSync(OUTPUT_DIR, { recursive: true, force: true });
-  mkdirSync(OUTPUT_DIR, { recursive: true });
+  clearOutputDir(OUTPUT_DIR);
   copyTree(gameDir, join(OUTPUT_DIR, 'game'));
   copyTree(shotsDir, join(OUTPUT_DIR, 'screenshots'));
   const dossier = buildDossier(OUTPUT_DIR, DOSSIER_CAPS);
