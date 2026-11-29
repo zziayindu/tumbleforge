@@ -23,6 +23,19 @@ TF.Shots = (function buildShots() {
     window.__shotReady = false;
   }
 
+  // Freeze a body in its placed pose: the game's own sleep state, entered
+  // at once instead of after 12 still frames. Its points stop integrating,
+  // so a stack placed at exact rest stays exactly as placed instead of
+  // walking itself apart one contact at a time.
+  function settle(body) {
+    body.sleeping = true;
+    for (var i = 0; i < body.points.length; i++) {
+      body.points[i].px = body.points[i].x;
+      body.points[i].py = body.points[i].y;
+      body.points[i].fixed = true;
+    }
+  }
+
   // Shot 1: the title screen over the starter sandbox scene.
   function shotTitle() {
     TF.Goals.buildStarterScene();
@@ -41,8 +54,10 @@ TF.Shots = (function buildShots() {
     // the tower is still mid-air, coming apart — not settled rubble
   }
 
-  // Shot 3: a player's construction — a plank bridge house with a sand dune,
-  // a pond, and a ball about to roll off the roof. Built, not dumped.
+  // Shot 3: a player's construction — a two-storey plank house on a stone
+  // foundation, with a sand dune, a pond, a crate tower and a plank ramp.
+  // Built, not dumped: every piece is placed at its exact resting height
+  // and settled at once, so the house stands as placed.
   function shotBuilt() {
     TF.World.clear();
     TF.Bodies.clear();
@@ -50,27 +65,32 @@ TF.Shots = (function buildShots() {
     var W = TF.World;
     W.rect(36, 173, 96, 179, TF.MATERIALS.SAND);
     W.rect(238, 176, 296, 179, TF.MATERIALS.WATER);
-    // A two-storey plank house, every piece at its resting height.
-    TF.Bodies.spawnCrate(430, 704);
-    TF.Bodies.spawnCrate(510, 704);
-    TF.Bodies.spawnPlank(470, 684, 0);
-    TF.Bodies.spawnCrate(450, 662);
-    TF.Bodies.spawnCrate(490, 662);
-    TF.Bodies.spawnPlank(470, 642, 0);
-    TF.Bodies.spawnBall(470, 622);
+    // A stone foundation lifts the house off the canvas bottom edge, so
+    // its base and the ground line stay visible above the controls bar.
+    // Cells 96..144, rows 168..179: px 384..579, top surface py 672.
+    W.rect(96, 168, 144, 179, TF.MATERIALS.STONE);
+    // A two-storey plank house on the foundation, every piece at its
+    // exact resting height: crate bottoms on the surface below, plank
+    // faces flush with the crate tops, ball resting on the roof plank.
+    // The upper crates sit at x 446/494 so their corners land 6px clear
+    // of the plank's points instead of overlapping them.
+    settle(TF.Bodies.spawnCrate(430, 658));
+    settle(TF.Bodies.spawnCrate(510, 658));
+    settle(TF.Bodies.spawnPlank(470, 638, 0));
+    settle(TF.Bodies.spawnCrate(446, 618));
+    settle(TF.Bodies.spawnCrate(494, 618));
+    settle(TF.Bodies.spawnPlank(470, 598, 0));
+    settle(TF.Bodies.spawnBall(470, 578));
     // A tower of crates beside it, and a plank ramp. The crates share one
     // x so each one's corners land on the edge below, not beside it.
-    TF.Bodies.spawnCrate(600, 704);
-    TF.Bodies.spawnCrate(600, 676);
-    TF.Bodies.spawnCrate(600, 648);
-    TF.Bodies.spawnPlank(690, 690, 0.6);
-    TF.Bodies.spawnBall(770, 706);
+    settle(TF.Bodies.spawnCrate(600, 704));
+    settle(TF.Bodies.spawnCrate(600, 676));
+    settle(TF.Bodies.spawnCrate(600, 648));
+    settle(TF.Bodies.spawnPlank(690, 690, 0.6));
+    settle(TF.Bodies.spawnBall(770, 706));
     TF.Goals.showMessage('Your build stands — now try knocking it down.', 60000);
-    readyAfter = 10; // the driver adds ~20 frames after the flag before
-    // the shutter fires, so this catches the house around frame 30 —
-    // still standing, roof ball on top, before the slow settle walks
-    // it apart (a 70px lift was tried first: the drop impact scattered
-    // the house worse, Toppled 12 by the shutter)
+    readyAfter = 30; // the house is settled, so any frame will do; 30
+    // frames lets the sand dune and the pond finish settling first
   }
 
   // Shot 4: the visible result of the player's construction — the challenge

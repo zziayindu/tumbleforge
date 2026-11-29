@@ -61,7 +61,8 @@ The four screenshots are real renders, driven by `?shot=N`:
 
 1. `1-title.jpg` — title screen over the starter sandbox scene
 2. `2-collapse.jpg` — the challenge tower mid-collapse: the powder keg has
-   just blown and the pieces are still in the air, gold not yet down
+   just blown, the first gold block is already down (Gold 1/3), and the
+   pieces are still in the air
 3. `3-built.jpg` — the toolbar and a player's plank-house construction
 4. `4-result.jpg` — the challenge won by the blast itself: gold on the
    ground, score counted by the game
