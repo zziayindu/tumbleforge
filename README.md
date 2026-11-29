@@ -12,7 +12,8 @@ static files — no network requests, no accounts, no tracking.
 ## How it plays
 
 - **Pour materials**: sand, water, stone, wood, oil, black powder, fire —
-  nine tools in the toolbar, four brush sizes. Sand piles up, water flows,
+  seven material brushes plus ball, crate, plank, bomb and eraser, four
+  brush sizes. Sand piles up, water flows,
   oil floats on water, fire spreads through wood and oil, powder explodes.
 - **Build with bodies**: drop balls, crates and planks. They are verlet
   bodies — points joined by sticks — so towers stack, lean, and collapse
@@ -59,9 +60,11 @@ then open http://localhost:8080. No build step, no dependencies.
 The four screenshots are real renders, driven by `?shot=N`:
 
 1. `1-title.jpg` — title screen over the starter sandbox scene
-2. `2-collapse.jpg` — the challenge tower mid-collapse after the powder keg blows
+2. `2-collapse.jpg` — the challenge tower mid-collapse: the powder keg has
+   just blown and the pieces are still in the air, gold not yet down
 3. `3-built.jpg` — the toolbar and a player's plank-house construction
-4. `4-result.jpg` — the challenge won: gold on the ground, score counted
+4. `4-result.jpg` — the challenge won by the blast itself: gold on the
+   ground, score counted by the game
 
 ## Build the hand-in
 

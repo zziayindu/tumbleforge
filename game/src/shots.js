@@ -12,12 +12,14 @@ TF.Shots = (function buildShots() {
   var frame = 0;
   var readyAfter = 0;
   var fired = false;
+  var wonAt = 0; // shot 4: first frame the game scored all three gold
 
   function reset() {
     active = 0;
     frame = 0;
     readyAfter = 0;
     fired = false;
+    wonAt = 0;
     window.__shotReady = false;
   }
 
@@ -35,7 +37,8 @@ TF.Shots = (function buildShots() {
     // A powder keg tucked against the tower's footing.
     W.rect(136, 168, 146, 176, TF.MATERIALS.POWDER);
     W.rect(174, 168, 184, 176, TF.MATERIALS.POWDER);
-    readyAfter = 75; // catch the tower mid-air, not after it has settled
+    readyAfter = 42; // fire lights the kegs at frame 30, so at frame 42
+    // the tower is still mid-air, coming apart — not settled rubble
   }
 
   // Shot 3: a player's construction — a plank bridge house with a sand dune,
@@ -63,40 +66,27 @@ TF.Shots = (function buildShots() {
     TF.Bodies.spawnPlank(690, 690, 0.6);
     TF.Bodies.spawnBall(770, 706);
     TF.Goals.showMessage('Your build stands — now try knocking it down.', 60000);
-    readyAfter = 45; // the house is at its best before the slow settle
+    readyAfter = 10; // the driver adds ~20 frames after the flag before
+    // the shutter fires, so this catches the house around frame 30 —
+    // still standing, roof ball on top, before the slow settle walks
+    // it apart (a 70px lift was tried first: the drop impact scattered
+    // the house worse, Toppled 12 by the shutter)
   }
 
   // Shot 4: the visible result of the player's construction — the challenge
-  // won. The gold blocks are placed on the ground and the game itself scores
-  // them, so the banner and the score are the game's own words.
+  // won. The win is earned by the simulation itself: the same powder kegs
+  // as the collapse shot are lit, the blast knocks the gold down, and the
+  // game scores each block as it lands. Nothing is moved by hand.
   function shotResult() {
     TF.Goals.buildChallenge();
-    // Carry the gold down to the floor; the goal logic scores them as they
-    // land, exactly as it would for a player's own knock-down.
-    var list = TF.Bodies.list;
-    var gx = [560, 640, 720];
-    var gi = 0;
-    for (var i = 0; i < list.length; i++) {
-      if (!list[i].isGold) {
-        continue;
-      }
-      var pts = list[i].points;
-      var cx = TF.Bodies.centerX(list[i]);
-      var cy = TF.Bodies.centerY(list[i]);
-      var dx = gx[gi] - cx;
-      var dy = 700 - cy;
-      for (var j = 0; j < pts.length; j++) {
-        pts[j].x += dx;
-        pts[j].y += dy;
-        pts[j].px = pts[j].x;
-        pts[j].py = pts[j].y;
-      }
-      gi++;
-    }
-    // Scatter a few planks so the fallen tower reads as a collapse.
-    TF.Bodies.spawnPlank(560, 660, 0.7);
-    TF.Bodies.spawnPlank(720, 660, -0.6);
-    readyAfter = 120;
+    var W = TF.World;
+    // A powder keg tucked against the tower's footing, as in shot 2.
+    W.rect(136, 168, 146, 176, TF.MATERIALS.POWDER);
+    W.rect(174, 168, 184, 176, TF.MATERIALS.POWDER);
+    // No fixed frame: the shot is ready once the game itself has scored
+    // all three gold blocks and the rubble has had a moment to settle.
+    // readyAfter is only a safety cap so the driver never waits forever.
+    readyAfter = 600;
   }
 
   function apply(shot) {
@@ -121,13 +111,26 @@ TF.Shots = (function buildShots() {
       return;
     }
     frame++;
-    if (active === 2 && !fired && frame === 30) {
+    if ((active === 2 || active === 4) && !fired && frame === 30) {
       fired = true;
       // Light the kegs: fire on the powder starts the blast.
       TF.World.paint(141, 172, TF.MATERIALS.FIRE, 3);
       TF.World.paint(179, 172, TF.MATERIALS.FIRE, 3);
       TF.Bodies.spawnBall(640, 120);
       TF.Bodies.spawnBall(560, 100);
+    }
+    if (active === 4) {
+      // Shot 4 is ready once the game itself has scored all three gold
+      // blocks and the rubble has had 45 frames to settle.
+      var st = TF.Goals.status();
+      if (st.goldTotal > 0 && st.goldCollected >= st.goldTotal) {
+        if (!wonAt) {
+          wonAt = frame;
+        }
+        if (frame - wonAt >= 45) {
+          window.__shotReady = true;
+        }
+      }
     }
     if (frame >= readyAfter) {
       window.__shotReady = true;
