@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleforge — a physics sandbox</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #10151b; color: #e8eef4;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 1280px; max-width: 100vw; padding: 10px 14px 6px;
+    display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 22px; letter-spacing: 0.5px; color: #ffd60a; }
+  header h1 span { color: #e8eef4; font-size: 13px; font-weight: 400; }
+  .hud { font-size: 14px; color: #c8d4de; display: flex; gap: 16px; flex-wrap: wrap; }
+  .hud b { color: #fff; }
+  #hud-gold { color: #ffd60a; font-weight: 700; }
+  #hud-message { color: #7ee2a8; font-weight: 600; }
+  #stage { position: relative; width: 1280px; max-width: 100vw; display: flex; }
+  #toolbar {
+    width: 108px; flex: none; background: #18202a; padding: 8px 6px;
+    display: flex; flex-direction: column; gap: 6px;
+    border-right: 1px solid #2a3644;
+  }
+  #toolbar .tool {
+    display: flex; align-items: center; gap: 7px; text-align: left;
+    background: #232f3d; color: #e8eef4; border: 1px solid #33414f;
+    border-radius: 6px; padding: 7px 8px; font-size: 13px; cursor: pointer;
+  }
+  #toolbar .tool:hover { background: #2d3d4e; }
+  #toolbar .tool.active { border-color: #ffd60a; background: #3a3420; outline: 2px solid #ffd60a; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,0.5); }
+  #brush-control { display: flex; gap: 4px; padding: 2px 0 6px; flex-wrap: wrap; }
+  #brush-control .brush {
+    flex: 1; background: #232f3d; color: #c8d4de; border: 1px solid #33414f;
+    border-radius: 5px; padding: 4px 0; font-size: 11px; cursor: pointer;
+  }
+  #brush-control .brush.active { border-color: #ffd60a; color: #ffd60a; }
+  #toolbar .tool-label { font-size: 11px; color: #8fa2b3; text-align: center; }
+  #canvas-wrap { position: relative; flex: 1; }
+  canvas { display: block; width: 100%; height: auto; background: #1c2733; cursor: crosshair; }
+  #title-screen {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: rgba(10, 14, 19, 0.72); text-align: center; padding: 20px;
+  }
+  #title-screen h2 { font-size: 52px; color: #ffd60a; letter-spacing: 2px; }
+  #title-screen p { font-size: 16px; color: #dbe6ee; max-width: 560px; line-height: 1.5; }
+  #title-screen .keys { font-size: 13px; color: #9fb0bf; line-height: 1.8; }
+  #title-screen .keys b { color: #fff; }
+  #title-screen button {
+    font-size: 18px; padding: 12px 28px; border-radius: 8px; cursor: pointer;
+    border: none; font-weight: 700;
+  }
+  #btn-start { background: #ffd60a; color: #20180a; }
+  #btn-start-challenge { background: #2d3d4e; color: #ffd60a; border: 2px solid #ffd60a; }
+  #controls {
+    width: 1280px; max-width: 100vw; padding: 8px 14px;
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  #controls button {
+    background: #232f3d; color: #e8eef4; border: 1px solid #33414f;
+    border-radius: 6px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+  }
+  #controls button:hover { background: #2d3d4e; }
+  #controls .hint { margin-left: auto; font-size: 12px; color: #8fa2b3; }
+  footer { font-size: 12px; color: #6d7f8f; padding: 4px 0 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TUMBLEFORGE <span>— a physics sandbox</span></h1>
+  <div class="hud">
+    <span id="hud-score"><b>Score 0</b></span>
+    <span id="hud-goal"></span>
+    <span id="hud-gold"></span>
+    <span id="hud-pieces"></span>
+    <span id="hud-counts"></span>
+    <span id="hud-fps"></span>
+  </div>
+  <span id="hud-message"></span>
+</header>
+
+<div id="stage">
+  <div id="toolbar">
+    <div class="tool-label">TOOLS — <span id="tool-label">Sand</span></div>
+    <div id="brush-control"></div>
+  </div>
+  <div id="canvas-wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="title-screen">
+      <h2>TUMBLEFORGE</h2>
+      <p>Pour sand, flood water, stack planks and crates, light the powder —
+      then watch your tower tumble. Knock the three gold blocks off the
+      challenge tower to score.</p>
+      <p class="keys">
+        <b>Mouse</b> paint &amp; place &nbsp;·&nbsp; <b>1–9</b> tools &nbsp;·&nbsp;
+        <b>[ ]</b> brush size &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp;
+        <b>G</b> flip gravity &nbsp;·&nbsp; <b>H</b> challenge &nbsp;·&nbsp;
+        <b>C</b> clear &nbsp;·&nbsp; <b>M</b> sound
+      </p>
+      <div>
+        <button id="btn-start">▶ Play sandbox</button>
+        <button id="btn-start-challenge">★ Play the challenge</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btn-pause">❚❚ Pause</button>
+  <button id="btn-gravity">⇅ Flip gravity</button>
+  <button id="btn-sound">♪ Sound on</button>
+  <button id="btn-challenge">★ Challenge tower</button>
+  <button id="btn-reset">⌂ Starter scene</button>
+  <button id="btn-clear">✕ Clear all</button>
+  <span class="hint">9 materials · balls, crates &amp; planks · fire, oil &amp; powder explode · fully offline</span>
+</div>
+
+<footer>Tumbleforge is an original game. No network requests, no accounts, no tracking — it runs from its own files.</footer>
+
+<script src="src/config.js"></script>
+<script src="src/random.js"></script>
+<script src="src/world.js"></script>
+<script src="src/bodies.js"></script>
+<script src="src/render.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/goals.js"></script>
+<script src="src/input.js"></script>
+<script src="src/shots.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
